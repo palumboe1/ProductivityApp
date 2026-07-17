@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm create *)",
+      "Bash(rm -rf viteapp)",
+      "Bash(curl -s -o /dev/null http://localhost:5173/)",
+      "Bash(curl -s http://localhost:5173/)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:5173/src/App.jsx)",
+      "Bash(node drive.mjs)",
+      "Bash(node timer.mjs)"
+    ]
+  }
+}
