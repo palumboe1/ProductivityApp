@@ -1,3 +1,18 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+dist-ssr
+build
+*.local
+
+# Caches
+.vite
+.cache
+.eslintcache
+.oxlintcache
+
 # Logs
 logs
 *.log
@@ -7,18 +22,31 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# Environment / secrets — never commit real values
+.env
+.env.*
+!.env.example
 
-# Editor directories and files
+# Test coverage
+coverage
+*.lcov
+
+# Deploy provider metadata
+.vercel
+.netlify
+
+# Editor and tooling
+.claude
 .vscode/*
 !.vscode/extensions.json
 .idea
-.DS_Store
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+
+# OS cruft
+.DS_Store
+Thumbs.db
+Desktop.ini

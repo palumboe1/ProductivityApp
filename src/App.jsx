@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import Filters from './components/Filters'
 import Pomodoro from './components/Pomodoro'
 import Stats from './components/Stats'
-import TaskInput from './components/TaskInput'
+import TaskForm from './components/TaskForm'
 import TaskList from './components/TaskList'
 import { useLocalStorage } from './hooks/useLocalStorage'
 import './App.css'
@@ -14,12 +14,22 @@ export default function App() {
   const [sessions, setSessions] = useLocalStorage('focusSessions', 0)
   const [filter, setFilter] = useState('all')
 
-  function addTask(text, priority) {
-    setTasks((prev) => [
-      { id: crypto.randomUUID(), text, priority, done: false },
-      ...prev,
-    ])
-  }
+  const addTask = useCallback(
+    ({ title, priority, dueDate, notes }) => {
+      setTasks((prev) => [
+        {
+          id: crypto.randomUUID(),
+          text: title,
+          priority,
+          dueDate,
+          notes,
+          done: false,
+        },
+        ...prev,
+      ])
+    },
+    [setTasks],
+  )
 
   function toggleTask(id) {
     setTasks((prev) =>
@@ -55,11 +65,13 @@ export default function App() {
       if (filter === 'done') return task.done
       return true
     })
-    // Unfinished work first, then by priority — done tasks sink to the bottom.
+    // Unfinished work first, then priority, then soonest due. Tasks with no due
+    // date sort after dated ones rather than jumping to the top.
     return [...matches].sort(
       (a, b) =>
         Number(a.done) - Number(b.done) ||
-        PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority],
+        PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] ||
+        (a.dueDate ?? '9999-99-99').localeCompare(b.dueDate ?? '9999-99-99'),
     )
   }, [tasks, filter])
 
@@ -74,7 +86,7 @@ export default function App() {
 
       <main className="layout">
         <section className="tasks card">
-          <TaskInput onAdd={addTask} />
+          <TaskForm onAdd={addTask} />
           <Filters
             current={filter}
             onChange={setFilter}
