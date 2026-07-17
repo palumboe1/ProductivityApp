@@ -31,6 +31,121 @@ The frontend expects the API on port 8000; Vite proxies `/api` there (see `vite.
 
 The API speaks camelCase (`dueDate`, `createdAt`) so the React client can use responses as-is. Python keeps snake_case internally.
 
+## Usage examples
+
+Every response below is real output from a running server, not an illustration.
+
+### Create a task
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/tasks \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Ship the landing page","priority":"high","dueDate":"2026-08-01","notes":"Copy review first"}'
+```
+
+```jsonc
+// 201 Created
+{
+  "title": "Ship the landing page",
+  "priority": "high",
+  "dueDate": "2026-08-01",
+  "notes": "Copy review first",
+  "id": "45e068ca-e63a-4f1e-aae0-375a26ee1105",
+  "done": false,
+  "createdAt": "2026-07-17T00:36:32.877922Z"
+}
+```
+
+Only `title` is required. `priority` defaults to `medium`, `dueDate` to `null`, `notes` to `""`.
+
+### List tasks
+
+```bash
+curl http://127.0.0.1:8000/api/tasks              # all
+curl 'http://127.0.0.1:8000/api/tasks?status=active'
+curl 'http://127.0.0.1:8000/api/tasks?status=done'
+```
+
+```jsonc
+// 200 OK — already sorted: unfinished first, then priority, then soonest due
+[
+  { "title": "Ship the landing page", "priority": "high", "dueDate": "2026-08-01", "notes": "Copy review first", "id": "45e068ca-…", "done": false, "createdAt": "2026-07-17T00:36:32.877922Z" },
+  { "title": "Write the weekly summary", "priority": "medium", "dueDate": null, "notes": "", "id": "623c9574-…", "done": false, "createdAt": "2026-07-17T00:36:32.954645Z" }
+]
+```
+
+### Update a task
+
+Partial — send only what changes. Everything else keeps its value.
+
+```bash
+curl -X PATCH http://127.0.0.1:8000/api/tasks/45e068ca-e63a-4f1e-aae0-375a26ee1105 \
+  -H 'Content-Type: application/json' \
+  -d '{"done":true}'
+```
+
+```jsonc
+// 200 OK — title, priority, notes, createdAt all preserved
+{ "id": "45e068ca-…", "title": "Ship the landing page", "done": true }
+```
+
+Send `{"dueDate": null}` to clear a due date.
+
+### Delete
+
+```bash
+curl -X DELETE http://127.0.0.1:8000/api/tasks/45e068ca-…   # 204, empty body
+curl -X DELETE http://127.0.0.1:8000/api/tasks/done          # bulk-delete completed
+```
+
+```jsonc
+// 200 OK — from /api/tasks/done
+{ "deleted": 1 }
+```
+
+> **Careful:** `DELETE /api/tasks/done` removes every completed task at once and there is no undo. Point `FOCUS_DB_PATH` at a scratch file if you're experimenting.
+
+### Focus sessions
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/focus-sessions   # record one
+curl http://127.0.0.1:8000/api/focus-sessions           # read the count
+```
+
+```jsonc
+// {"count": 1}
+```
+
+### Validation failures
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/tasks \
+  -H 'Content-Type: application/json' -d '{"title":"short"}'
+```
+
+```jsonc
+// 422 Unprocessable Content
+{
+  "detail": [
+    {
+      "type": "string_too_short",
+      "loc": ["body", "title"],
+      "msg": "String should have at least 10 characters",
+      "input": "short",
+      "ctx": { "min_length": 10 }
+    }
+  ]
+}
+```
+
+`loc` ends with the offending field name — that's what `src/lib/api.js` reads to attach the message to the right input.
+
+A missing id returns a plain `404`:
+
+```jsonc
+{ "detail": "No task with id 'does-not-exist'" }
+```
+
 ## Validation
 
 Rules live in `schemas.py` and mirror the browser-side rules in `src/lib/validators.js`. The browser copy is a convenience; **this copy is the one that protects the data**, since anything can POST to the API.

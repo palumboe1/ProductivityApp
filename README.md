@@ -2,6 +2,23 @@
 
 A productivity app: a task list with priorities and due dates, plus a Pomodoro timer. React frontend, FastAPI backend, JSON file for storage.
 
+## Prerequisites
+
+| Need       | Version                        | Check with       |
+| ---------- | ------------------------------ | ---------------- |
+| Node.js    | `^20.19` or `>=22.12` (Vite 8) | `node -v`        |
+| Python     | 3.10 or newer (FastAPI)        | `python3 -V`     |
+
+Developed against Node 24.2 and Python 3.14.
+
+> **Check what `python3` actually points at** before creating the venv:
+>
+> ```bash
+> which python3
+> ```
+>
+> If it resolves inside another project's virtualenv (a `pipenv`/`virtualenvs` path rather than `/opt/homebrew/bin` or `/usr/bin`), that environment is active and the venv below will be built from the wrong interpreter. Run `deactivate`, or use an explicit interpreter: `/opt/homebrew/bin/python3 -m venv .venv`.
+
 ## Getting started
 
 You need **two terminals** — the frontend and the API run as separate servers.
@@ -75,3 +92,21 @@ backend/
 **Storage is swappable.** Routers depend on the abstract interfaces in `repository.py`, never on a concrete class. Moving to a real database means adding one implementation and editing `deps.py`.
 
 **The timer tracks an absolute deadline** rather than decrementing each tick, so it stays accurate when the browser throttles a background tab.
+
+## Troubleshooting
+
+**"Can't reach the server" in the app.** The API isn't running, or isn't on port 8000. Check with `curl http://127.0.0.1:8000/api/health` — it should return `{"status":"ok",...}`. Start it with terminal 1 above, then hit Retry.
+
+**`Address already in use` when starting the API.** Something already holds port 8000. Find it with `lsof -i :8000`, then either stop it or run on another port — but if you change the port, update the proxy target in `vite.config.js` to match.
+
+**Tasks don't survive a restart.** Check where the API is writing: `curl http://127.0.0.1:8000/api/health` reports the exact path. If `FOCUS_DB_PATH` is set in that shell it overrides the default `backend/data/db.json`.
+
+**The form rejects a title that looks fine.** Titles must be at least 10 characters. The rule lives in `src/components/TaskForm.jsx` (client) and `backend/app/schemas.py` (server) — change both, or the server will reject what the browser accepts.
+
+**A `422` in the browser console.** The server rejected the request body. The response `detail` names the offending field; the form shows the message inline. This is expected when a payload skips the client-side rules.
+
+**`npm run dev` fails with an engine/version error.** Your Node is older than Vite 8 requires — see Prerequisites.
+
+**The task list is empty but `db.json` has tasks.** If a row is malformed (say, after a hand-edit), the API skips that row and prints `skipping unreadable task row` rather than failing the whole request. Check the API terminal.
+
+**Experimenting with the API directly?** Point it at a scratch file first — `FOCUS_DB_PATH=/tmp/scratch.json .venv/bin/uvicorn app.main:app --port 8001` — so a stray `DELETE /api/tasks/done` can't wipe real tasks. It deletes every completed task at once, with no undo.
