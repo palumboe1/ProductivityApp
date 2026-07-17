@@ -23,7 +23,7 @@ export default function TaskItem({ task, onToggle, onDelete }) {
 
       <div className="task-item__body">
         <label className="task-item__text" htmlFor={`task-${task.id}`}>
-          {task.text}
+          {task.title}
         </label>
         {task.notes && <p className="task-item__notes">{task.notes}</p>}
         {task.dueDate && (
@@ -39,7 +39,7 @@ export default function TaskItem({ task, onToggle, onDelete }) {
       <button
         className="task-item__delete"
         onClick={() => onDelete(task.id)}
-        aria-label={`Delete "${task.text}"`}
+        aria-label={`Delete "${task.title}"`}
       >
         ×
       </button>

@@ -25,8 +25,11 @@ const VALIDATE = {
 
 export default function TaskForm({ onAdd }) {
   const handleValidSubmit = useCallback(
-    (values, { reset }) => {
-      onAdd({
+    async (values, { reset }) => {
+      // Throws on failure; useForm catches it and surfaces the message. Only
+      // reset once the server has actually accepted the task, so a failed
+      // submit doesn't wipe what the user typed.
+      await onAdd({
         title: values.title.trim(),
         priority: values.priority,
         dueDate: values.dueDate || null,
@@ -37,8 +40,17 @@ export default function TaskForm({ onAdd }) {
     [onAdd],
   )
 
-  const { values, errors, showError, handleChange, handleBlur, handleSubmit, isValid } =
-    useForm({ initialValues: INITIAL, validate: VALIDATE, onSubmit: handleValidSubmit })
+  const {
+    values,
+    errors,
+    showError,
+    handleChange,
+    handleBlur,
+    handleSubmit,
+    isValid,
+    submitting,
+    formError,
+  } = useForm({ initialValues: INITIAL, validate: VALIDATE, onSubmit: handleValidSubmit })
 
   const notesLeft = NOTES_LIMIT - values.notes.length
 
@@ -120,9 +132,20 @@ export default function TaskForm({ onAdd }) {
         )}
       </FormField>
 
+      {formError && (
+        <p className="form__error" role="alert">
+          {formError}
+        </p>
+      )}
+
       <div className="form__actions">
-        <button type="submit" className="btn btn--primary" aria-disabled={!isValid}>
-          Add task
+        <button
+          type="submit"
+          className="btn btn--primary"
+          aria-disabled={!isValid || submitting}
+          disabled={submitting}
+        >
+          {submitting ? 'Adding…' : 'Add task'}
         </button>
       </div>
     </form>

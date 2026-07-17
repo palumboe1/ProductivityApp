@@ -3,18 +3,18 @@ from fastapi.testclient import TestClient
 
 from app.deps import get_session_repo, get_task_repo
 from app.main import app
-from app.repository import FocusSessionRepository, InMemoryTaskRepository
+from app.repository import InMemoryFocusSessionRepository, InMemoryTaskRepository
 
 
 @pytest.fixture
 def client():
-    """A client backed by empty repositories.
+    """A client backed by empty in-memory repositories.
 
-    Overriding the dependencies gives each test its own storage — otherwise the
-    module-level singletons in deps.py would leak state between tests.
+    Overriding the dependencies gives each test its own storage, so tests stay
+    isolated from each other *and* never read or write the real JSON file.
     """
     tasks = InMemoryTaskRepository()
-    sessions = FocusSessionRepository()
+    sessions = InMemoryFocusSessionRepository()
     app.dependency_overrides[get_task_repo] = lambda: tasks
     app.dependency_overrides[get_session_repo] = lambda: sessions
     with TestClient(app) as c:
